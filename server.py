@@ -16,7 +16,7 @@ from qiskit import qasm2
 from qiskit.quantum_info import Statevector
 
 from examples import get_example_groups, get_examples
-from optimizer import optimize
+from optimizer import qiskit_alone, optimize
 from verify import MAX_QUBITS, check_method, get_stats, is_feasible, is_same, make_fair_original, noise_test
 
 STATIC = Path(__file__).parent / "static"
@@ -104,6 +104,27 @@ def checks_and_stats(original, optimized, original_qasm, optimized_qasm):
     }
 
 
+RULE_NAMES = [("cancel", "Cancelled gate pairs"), ("merge", "Merged rotations"),
+              ("commute", "Moved gates past each other so they could cancel or merge"),
+              ("fuse", "Fused CNOT\u2013Rz\u2013CNOT into RZZ"), ("merge_rzz", "Merged RZZ gates"),
+              ("parallel", "Re-ordered RZZ gates to lower the depth")]
+
+
+def build_report(original, final, rep, result):
+    """Rule counts, removed gate numbers and the 'Qiskit alone vs our optimizer' numbers."""
+    alone = qiskit_alone(original)
+    alone_noise = noise_test(original, alone)["optimized"]
+    two = lambda qc: sum(qc.count_ops().get(g, 0) for g in ("cx", "rzz", "ccx"))
+    return {
+        "rules": [{"name": n, "count": rep["counts"][k]} for k, n in RULE_NAMES],
+        "removed_gate_ids": rep["removed_gate_ids"],
+        "comparison": {
+            "qiskit": {"two_qubit": two(alone), "depth": alone.depth(), "noise": alone_noise},
+            "ours": {"two_qubit": two(final), "depth": final.depth(), "noise": result["noise"]["optimized"]},
+        },
+    }
+
+
 @app.get("/")
 def home():
     return FileResponse(STATIC / "index.html")
@@ -150,11 +171,12 @@ def api_optimize(body: QasmIn):
     original = strip_measurements(raw)
     out = lambda qc: qasm2.dumps(qc.measure_all(inplace=False) if had else qc)
     try:
-        final, steps = optimize(original)
+        final, steps, rep = optimize(original, with_report=True)
         original_qasm, optimized_qasm = out(original), out(final)
         result = checks_and_stats(original, final, original_qasm, optimized_qasm)
         result["steps"] = [{"name": n, "qasm": out(c), "svg": to_svg(c)} for n, c in steps]
         result["steps"][-1]["qasm"] = optimized_qasm
+        result["report"] = build_report(original, final, rep, result)
     except HTTPException:
         raise
     except Exception as err:
