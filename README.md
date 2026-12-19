@@ -23,3 +23,12 @@ python run_checks.py           # command-line check of all examples
 - `verify.py` – equivalence check, gate stats, noise simulation
 - `examples.py` – built-in example circuits
 - `run_checks.py` – prints results for every example
+
+## Web platform (drag-and-drop builder + code editor)
+A FastAPI backend (`server.py`) serves a plain HTML/CSS/JavaScript page from `static/`. No internet, npm or build step is needed at runtime.
+```
+venv\Scripts\uvicorn server:app --port 8000
+```
+Then open http://localhost:8000. Build a circuit by dragging gates (or paste/edit OpenQASM, the two stay in sync, or load an example), click **Optimize**, and edit the optimized code and click **Re-check** to verify your own changes. `app.py` (Streamlit) is kept as a backup demo.
+
+Extra files: `server.py`, `static/index.html`, `static/style.css`, `static/app.js`, and `docs/` (paper checklist, demo script, judge Q&A).

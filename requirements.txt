@@ -3,3 +3,5 @@ qiskit-aer
 streamlit
 matplotlib
 pylatexenc
+fastapi
+uvicorn

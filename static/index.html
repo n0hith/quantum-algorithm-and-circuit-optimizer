@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quantum Algorithm and Circuit Optimizer</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Quantum Algorithm and Circuit Optimizer</h1>
+  <p class="subtitle">Team The Small Council</p>
+</header>
+
+<main>
+  <!-- ========== Section 1: Build your circuit ========== -->
+  <section class="card" id="build">
+    <h2>1. Build your circuit</h2>
+    <div class="toolbar">
+      <label>Qubits
+        <select id="qubitCount">
+          <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option>
+        </select>
+      </label>
+      <label>Example
+        <select id="exampleSelect"><option value="">Load example…</option></select>
+      </label>
+      <button id="clearBtn" class="secondary">Clear</button>
+    </div>
+
+    <div class="builder-layout">
+      <div class="palette" id="palette">
+        <h3>Gates</h3>
+        <p class="hint">Drag a gate onto the circuit</p>
+        <div class="tile" draggable="true" data-gate="h">H</div>
+        <div class="tile" draggable="true" data-gate="x">X</div>
+        <div class="tile" draggable="true" data-gate="z">Z</div>
+        <div class="tile" draggable="true" data-gate="rx">Rx</div>
+        <div class="tile" draggable="true" data-gate="ry">Ry</div>
+        <div class="tile" draggable="true" data-gate="rz">Rz</div>
+        <div class="tile" draggable="true" data-gate="cx">CNOT</div>
+        <div class="tile" draggable="true" data-gate="cz">CZ</div>
+        <div class="tile" draggable="true" data-gate="ccx">Toffoli</div>
+      </div>
+
+      <div class="builder-wrap">
+        <div class="builder" id="builder"></div>
+        <p class="hint">Click a placed gate to delete it.</p>
+      </div>
+
+      <div class="code-col">
+        <h3>OpenQASM 2.0 code</h3>
+        <div id="mainCode"></div>
+        <p class="error" id="codeError"></p>
+        <p class="note" id="codeNote"></p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="optimizeBtn" class="primary big">Optimize</button>
+      <span class="error" id="optError"></span>
+    </div>
+  </section>
+
+  <!-- ========== Section 2: Results ========== -->
+  <section class="card hidden" id="results">
+    <h2>2. Results</h2>
+    <div class="flow">
+      <span>Input circuit</span><b>→</b><span>Remove noisy gates</span><b>→</b>
+      <span>Replace with rotation gates</span><b>→</b><span class="last">Optimized circuit</span>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <h3>Original code</h3>
+        <div id="origCode"></div>
+        <p class="error" id="origErr"></p>
+        <button id="reoptBtn" class="secondary">Re-optimize</button>
+      </div>
+      <div>
+        <h3>Optimized code <span class="hint">(you can edit it)</span></h3>
+        <div id="optCode"></div>
+        <p class="error" id="optErr"></p>
+        <button id="recheckBtn" class="secondary">Re-check</button>
+        <button id="downloadBtn" class="primary">Download optimized QASM</button>
+        <p class="hint">Standard format — works with any quantum hardware/toolkit</p>
+      </div>
+    </div>
+
+    <h3>Circuit drawings</h3>
+    <div class="two-col">
+      <div class="drawing"><h4>Original</h4><div class="svgbox" id="svgOrig"></div></div>
+      <div class="drawing"><h4>Optimized</h4><div class="svgbox" id="svgFinal"></div></div>
+    </div>
+    <details>
+      <summary>Show the middle step: after removing noisy gates</summary>
+      <div class="drawing"><div class="svgbox" id="svgMid"></div></div>
+    </details>
+
+    <h3>Before vs after</h3>
+    <table id="statsTable"></table>
+
+    <h3>Verification: viability, reliability, feasibility</h3>
+    <div class="checks" id="checks"></div>
+
+    <h3>Correct results on a simulated noisy quantum computer</h3>
+    <div id="noiseChart"></div>
+    <p class="plain">Real quantum computers make small errors on every gate, so a circuit with
+      fewer two-qubit gates gives the right answer more often.</p>
+  </section>
+</main>
+
+<footer>
+  Assumption: supports circuits up to 5 qubits (time-constrained build).
+  Limitation: results are shown on a simulated noisy quantum computer.
+</footer>
+
+<div id="popup" class="popup hidden"></div>
+<div id="toast" class="toast hidden"></div>
+<div id="spinner" class="spinner-overlay hidden"><div class="spinner"></div><p>Optimizing and simulating noise…</p></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
