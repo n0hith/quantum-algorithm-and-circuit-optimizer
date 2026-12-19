@@ -29,6 +29,11 @@ def is_same(original, optimized):
     return True
 
 
+# Verification: which method is_same uses for this circuit size
+def check_method(qc):
+    return "exact" if qc.num_qubits <= EXACT_CHECK_QUBITS else "random"
+
+
 # Verification: feasibility (only rx, ry, rz, rzz gates)
 def is_feasible(qc):
     """True if the circuit uses only rx, ry, rz and rzz gates."""

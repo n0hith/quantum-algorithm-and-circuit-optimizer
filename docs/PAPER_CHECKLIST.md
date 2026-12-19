@@ -15,4 +15,4 @@ Open the platform at http://localhost:8000.
 
 Backup demo: the older Streamlit page (`streamlit run app.py`) shows the same results.
 
-Footer text: "Assumption: supports up to 10 qubits - checking that two circuits give exactly the same results gets about 4x slower with every extra qubit, so larger circuits are too slow to verify on a laptop. Limitation: results are shown on a simulated noisy quantum computer."
+Footer text: "Up to 10 qubits. Reliability is checked exactly up to 7 qubits; for 8–10 qubits we compare the circuits on 3 random input states, which is much faster and catches errors with near certainty. Limitation: results are shown on a simulated noisy quantum computer."

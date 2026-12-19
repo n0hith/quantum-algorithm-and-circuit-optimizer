@@ -795,7 +795,7 @@ function renderChecks() {
   const n = R.noise;
   const cards = [
     { key: "reliability", name: "Reliability", ok: R.checks.reliability,
-      good: "Same results — verified mathematically. The optimized circuit does exactly what the original does.",
+      good: `Same results. Method: ${R.checks.method === "exact" ? "Exact check" : "Random-input check: 3 random states, all matched"}.`,
       bad: "Different results. The optimized circuit no longer does the same thing as the original, so the edit changed what the circuit computes." },
     { key: "feasibility", name: "Feasibility", ok: R.checks.feasibility,
       good: "The optimized circuit uses only rx, ry, rz and rzz gates.",
@@ -824,7 +824,7 @@ async function init() {
   try { MAX_QUBITS = (await api("/api/config")).max_qubits; } catch (e) { /* keep default */ }
   $("maxQ").textContent = MAX_QUBITS;
   for (let i = 1; i <= MAX_QUBITS; i++) $("qubitCount").add(new Option(i, i, false, i === 3));
-  $("footerInfo").dataset.tip = `Assumption: supports up to ${MAX_QUBITS} qubits — checking that two circuits give exactly the same results gets about 4× slower with every extra qubit, so larger circuits are too slow to verify on a laptop. Limitation: results are shown on a simulated noisy quantum computer.`;
+  $("footerInfo").dataset.tip = `Up to 10 qubits. Reliability is checked exactly up to 7 qubits; for 8–10 qubits we compare the circuits on 3 random input states, which is much faster and catches errors with near certainty. Limitation: results are shown on a simulated noisy quantum computer.`;
   try {
     examples = await api("/api/examples");
     const sel = $("exampleSelect");

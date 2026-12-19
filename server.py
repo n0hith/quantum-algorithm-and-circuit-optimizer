@@ -17,7 +17,7 @@ from qiskit.quantum_info import Statevector
 
 from examples import get_example_groups, get_examples
 from optimizer import optimize
-from verify import MAX_QUBITS, get_stats, is_feasible, is_same, make_fair_original, noise_test
+from verify import MAX_QUBITS, check_method, get_stats, is_feasible, is_same, make_fair_original, noise_test
 
 STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="Quantum Algorithm and Circuit Optimizer")
@@ -97,7 +97,8 @@ def checks_and_stats(original, optimized, original_qasm, optimized_qasm):
         "stats_before": get_stats(make_fair_original(original)),
         "stats_after": get_stats(optimized),
         "checks": {"reliability": bool(is_same(original, optimized)),
-                   "feasibility": bool(is_feasible(optimized))},
+                   "feasibility": bool(is_feasible(optimized)),
+                   "method": check_method(original)},
         "noise": {k: noise[k] for k in ("original", "optimized")},
         "counts": noise["counts"],
     }
