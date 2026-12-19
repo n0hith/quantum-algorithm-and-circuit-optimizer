@@ -180,7 +180,7 @@ function drawCircuit(host, nq, gates, opt) {
     div("cwire", { left: LABEL_W - 4 + "px", width: cols * CW + 4 + "px", top: cyOf(nq) - 3 + "px" }, host);
   }
   const o2 = { ...opt, nq };
-  for (const g of gates) drawGate(host, g, o2);
+  gates.forEach((g, i) => drawGate(host, { ...g, idx: i }, o2));
 }
 
 function drawGate(host, g, opt) {
@@ -190,6 +190,7 @@ function drawGate(host, g, opt) {
   const tip = opt.editable ? (g.supported ? "Click to delete" : `${g.name}: shown in code only. Click to delete`) : g.name;
   const attach = (node) => {
     node.title = tip;
+    if (opt.removed && opt.removed.has(g.idx)) { node.classList.add("removed"); node.title = "Removed by the optimizer"; }
     if (opt.editable) {
       node.addEventListener("click", () => opt.onDelete(g));
       node.addEventListener("dragover", (e) => e.preventDefault());   // dropping on a used spot explains why it fails
@@ -705,6 +706,7 @@ async function runOptimize(btn, qasm, errBar) {
   });
 }
 
+$("showRemoved").addEventListener("change", renderViews);
 $("optimizeBtn").addEventListener("click", () => runOptimize($("optimizeBtn"), mainCode.get(), "codeError"));
 $("reoptBtn").addEventListener("click", () => runOptimize($("reoptBtn"), origCode.get(), "origErr"));
 
@@ -728,7 +730,7 @@ $("recheckBtn").addEventListener("click", () => {
 $("downloadBtn").addEventListener("click", () => downloadText(optCode.get(), "optimized_circuit.qasm"));
 
 function renderAll() {
-  renderKpis(); renderStepper(); renderViews(); renderChecks(); renderNoise(); renderResultCharts();
+  renderKpis(); renderStepper(); renderViews(); renderReport(); renderChecks(); renderNoise(); renderResultCharts();
   refreshButtons();
 }
 
@@ -773,7 +775,8 @@ function renderViews() {
   const left = parsedCache.orig, right = parsedCache[selectedStep];
   $("viewRightTitle").textContent = step.title;
   const draw = (minWidth) => {
-    drawCircuit($("viewLeft"), left.num_qubits, left.gates, { editable: false, minWidth });
+    const removed = $("showRemoved").checked ? new Set(R.report.removed_gate_ids) : null;
+    drawCircuit($("viewLeft"), left.num_qubits, left.gates, { editable: false, minWidth, removed });
     drawCircuit($("viewRight"), right.num_qubits, right.gates, { editable: false, minWidth });
   };
   draw(0);
@@ -781,6 +784,27 @@ function renderViews() {
   const wide = Math.max($("viewLeft").offsetWidth, $("viewRight").offsetWidth) > half;
   $("views").classList.toggle("stacked", wide);
   draw($("viewLeft").parentElement.clientWidth);
+}
+
+// ---------------- optimization report card
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+function renderReport() {
+  const rep = R.report;
+  if (!rep) { $("reportCard").classList.add("hidden"); return; }
+  $("reportCard").classList.remove("hidden");
+  const sentence = (r) => {
+    const n = r.count;
+    return `<li class="${n ? "" : "none"}"><b>${n}</b> ${r.name}</li>`;
+  };
+  $("ruleList").innerHTML = rep.rules.map(sentence).join("") +
+    `<li class="note">${plural(rep.removed_gate_ids.length, "gate of your circuit was", "gates of your circuit were")} removed or absorbed (turn on <i>Show removed gates</i> above to see them in red).</li>`;
+  const c = rep.comparison, row = (label, f) => `<tr><td>${label}</td><td>${f(c.qiskit)}</td><td>${f(c.ours)}</td></tr>`;
+  $("cmpTable").innerHTML = `<tr><th></th><th>Qiskit alone</th><th>Our optimizer</th></tr>` +
+    row("Two-qubit gates", (x) => x.two_qubit) + row("Depth", (x) => x.depth) + row("Correct results under noise", (x) => x.noise.toFixed(1) + "%");
+  const worse = [];
+  if (c.ours.two_qubit > c.qiskit.two_qubit) worse.push("two-qubit gates");
+  if (c.ours.depth > c.qiskit.depth) worse.push("depth");
+  $("cmpNote").textContent = worse.length ? `On this circuit Qiskit alone is better on ${worse.join(" and ")}.` : "Our optimizer is as good or better on every row here (small differences in the noise score can just be simulation luck).";
 }
 
 // ---------------- verification cards

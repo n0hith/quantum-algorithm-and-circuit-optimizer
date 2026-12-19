@@ -143,12 +143,21 @@
 
       <div class="views" id="views">
         <div class="panel view">
-          <div class="panel-head"><span class="title">Original circuit</span></div>
+          <div class="panel-head"><span class="title">Original circuit</span>
+            <label class="toggle"><input type="checkbox" id="showRemoved"><span class="track"></span>Show removed gates</label></div>
           <div class="canvas-scroll"><div class="canvas" id="viewLeft"></div></div>
         </div>
         <div class="panel view">
           <div class="panel-head"><span class="title" id="viewRightTitle">Optimized circuit</span></div>
           <div class="canvas-scroll"><div class="canvas" id="viewRight"></div></div>
+        </div>
+      </div>
+
+      <div class="panel report" id="reportCard">
+        <div class="panel-head"><span class="title">Optimization report</span></div>
+        <div class="report-body">
+          <ul id="ruleList"></ul>
+          <div><table class="cmp" id="cmpTable"></table><p class="caption" id="cmpNote"></p></div>
         </div>
       </div>
 

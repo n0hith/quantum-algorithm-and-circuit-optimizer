@@ -40,4 +40,15 @@ Real hardware needs accounts, queues and calibration, which is out of scope for 
 Composer is a circuit builder and runner. Our tool is an optimizer: it takes a circuit (built by drag-and-drop or pasted code), cleans it, converts it to rotation gates, then proves it still does the same thing and measures the gain under noise. It also lets you edit the result and re-verify.
 
 **What is your own work vs Qiskit's?**
-Ours: the two-step pipeline design, the fair-comparison method, the three-check verification (reliability, feasibility, viability), the examples, the web platform (builder, two-way code sync, edit and re-check). Qiskit provides the low-level transpiler, the mathematical equivalence check and the noisy simulator.
+Ours (`passes.py`, plain readable Python on the circuit's gate list): (a) cancel pairs of identical self-inverse gates (cx cx, h h, x x, z z, cz cz, ccx ccx); (b) merge neighbouring rotations (rz(a) rz(b) -> rz(a+b)) and drop ones that turn by ~0; (c) our signature rule: CNOT - Rz(theta) - CNOT becomes one Rzz(theta); (d) merge neighbouring Rzz gates; (e) let gates slide past gates they commute with (rz past a CNOT's control, x/rx past its target) so cancelling pairs meet; (f) re-order Rzz gates so gates on different qubits sit side by side (lower depth; only kept if depth really drops); (g) run the whole pipeline with 4 Qiskit seeds and keep the best. Also ours: the two-step pipeline design, the fair-comparison method, the three-check verification, the examples and the web platform. Qiskit provides the low-level transpiler (Toffoli decomposition and final clean-up), the matrix equivalence check and the noisy simulator.
+
+Real numbers, "Qiskit alone" -> "our optimizer" (two-qubit gates / depth / correct results under noise):
+- Big messy QAOA (10 qubits): 50 / 81 / 84.0%  ->  20 / 24 / 94.2%
+- Messy QAOA (6 qubits): 12 / 33 / 98.8%  ->  12 / 16 / 99.0%
+- Messy Trotter (5 qubits): 12 / 24 / 99.0%  ->  12 / 11 / 99.1%
+- Messy VQE (6 qubits): 18 / 54 / 95.5%  ->  18 / 44 / 97.3%
+- Messy Grover (3 qubits): 20 / 58 / 86.1%  ->  20 / 49 / 86.8%
+- Honest exception: Messy demo circuit: 5 / 14 / 94.0%  ->  5 / 15 / 94.0% (our depth is 1 worse). Small noise-score differences can be simulation luck. Full list: run `run_checks.py`.
+
+**How is it hardware-aware?**
+Not yet in this version: the output uses only rx, ry, rz and rzz (a two-qubit rotation that some hardware, e.g. superconducting chips with tunable couplers, runs directly), and we measure results with a noise model. Hardware profiles with their own error rates are a planned extension.
