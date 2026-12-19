@@ -12,7 +12,7 @@ let examples = [];
 let R = null;                         // latest optimization results
 let sim = null, simError = "";        // ideal results of the circuit in the builder
 
-const COLORS = { ideal: "#22D3EE", original: "#6B7AA1", optimized: "#7C5CFF" };
+const COLORS = { ideal: "var(--bar-ideal)", original: "var(--bar-orig)", optimized: "var(--bar-opt)" };   // CSS variables, so the theme switch recolours charts
 
 function toast(msg, isError) {
   const t = document.createElement("div");
@@ -246,7 +246,7 @@ function fitWorkspace() {
   const wanted = 44 + 8 + PAD * 2 + (state.nq + 1) * RH + 16;
   const palette = document.querySelector(".palette");
   const minH = palette.scrollHeight + 44 + 2;
-  ws.style.height = Math.round(Math.max(minH, Math.min(wanted, bv.clientHeight * 0.62))) + "px";
+  ws.style.height = Math.round(Math.max(minH, Math.min(wanted, bv.clientHeight * 0.54))) + "px";
 }
 
 function renderBuilder() {
@@ -509,7 +509,7 @@ function barChart(host, noteEl, n, series) {
   let svg = `<svg width="${W}" height="${H}" role="img" aria-label="Probability bar chart">`;
   for (const g of [0, 25, 50, 75, 100]) {
     const y = m.t + ph - (g / 100) * ph;
-    svg += `<line x1="${m.l}" x2="${m.l + pw}" y1="${y}" y2="${y}" stroke="${g === 0 ? "#3C4C73" : "#1F2A44"}"/>
+    svg += `<line x1="${m.l}" x2="${m.l + pw}" y1="${y}" y2="${y}" style="stroke:${g === 0 ? "var(--sph-line)" : "var(--border)"}"/>
             <text class="svgtext" x="${m.l - 6}" y="${y + 4}" text-anchor="end">${g}</text>`;
   }
   svg += `<text class="svgtext" transform="translate(12 ${m.t + ph / 2}) rotate(-90)" text-anchor="middle">Probability (%)</text>`;
@@ -524,7 +524,7 @@ function barChart(host, noteEl, n, series) {
     series.forEach((s, si) => {
       const v = Math.max(0, Math.min(1, s.vals[st] || 0));
       const h = v * ph, x = cx - gw / 2 + si * bw;
-      svg += `<rect class="bar" data-tip="|${st}⟩  ${s.name}: ${(v * 100).toFixed(2)}%" x="${x}" y="${m.t + ph - Math.max(h, v > 0 ? 1 : 0)}" width="${Math.max(bw - 1.5, 1)}" height="${Math.max(h, v > 0 ? 1 : 0)}" rx="2" fill="${s.color}"/>`;
+      svg += `<rect class="bar" data-tip="|${st}⟩  ${s.name}: ${(v * 100).toFixed(2)}%" x="${x}" y="${m.t + ph - Math.max(h, v > 0 ? 1 : 0)}" width="${Math.max(bw - 1.5, 1)}" height="${Math.max(h, v > 0 ? 1 : 0)}" rx="2" style="fill:${s.color}"/>`;
       if (series.length === 1 && v > 0.01 && band >= 40) svg += `<text class="svgtext strong" x="${x + bw / 2}" y="${m.t + ph - h - 5}" text-anchor="middle">${(v * 100).toFixed(1)}%</text>`;
     });
   });
@@ -533,7 +533,7 @@ function barChart(host, noteEl, n, series) {
     [...series].reverse().forEach((s) => {
       const w = s.name.length * 7 + 28;
       lx -= w;
-      svg += `<rect x="${lx}" y="6" width="10" height="10" rx="2" fill="${s.color}"/><text class="svgtext" x="${lx + 16}" y="16">${s.name}</text>`;
+      svg += `<rect x="${lx}" y="6" width="10" height="10" rx="2" style="fill:${s.color}"/><text class="svgtext" x="${lx + 16}" y="16">${s.name}</text>`;
     });
   }
   host.innerHTML = svg + "</svg>";
@@ -560,14 +560,14 @@ function qSphere(host, noteEl, s) {
     rank[b] = ringSize[k] || 0; ringSize[k] = (ringSize[k] || 0) + 1;
   }
   let svg = `<svg width="${W}" height="${H}" role="img" aria-label="Q-sphere">
-    <defs><radialGradient id="sph" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#26345C"/><stop offset="1" stop-color="#0E1527"/></radialGradient></defs>
-    <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#sph)" stroke="#2C3B60"/>`;
+    <defs><radialGradient id="sph" cx="38%" cy="32%" r="75%"><stop offset="0" style="stop-color:var(--sph-1)"/><stop offset="1" style="stop-color:var(--sph-2)"/></radialGradient></defs>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#sph)" style="stroke:var(--sph-line)"/>`;
   for (let k = 1; k < n; k++) {                    // faint latitude rings
     const th = (Math.PI * k) / n, rr = R * Math.sin(th);
-    svg += `<ellipse cx="${cx}" cy="${sy(R * Math.cos(th), 0)}" rx="${rr}" ry="${rr * sinA}" fill="none" stroke="#33426B" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/>`;
+    svg += `<ellipse cx="${cx}" cy="${sy(R * Math.cos(th), 0)}" rx="${rr}" ry="${rr * sinA}" fill="none" style="stroke:var(--sph-grid)" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/>`;
   }
-  svg += `<ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${R * sinA}" fill="none" stroke="#3C4C73" stroke-width="1.2"/>
-          <line x1="${cx}" y1="${cy - R * cosA}" x2="${cx}" y2="${cy + R * cosA}" stroke="#33426B" stroke-width="1"/>`;
+  svg += `<ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${R * sinA}" fill="none" style="stroke:var(--sph-line)" stroke-width="1.2"/>
+          <line x1="${cx}" y1="${cy - R * cosA}" x2="${cx}" y2="${cy + R * cosA}" style="stroke:var(--sph-grid)" stroke-width="1"/>`;
   if (limited) shown = shown.sort((a, b) => b.probability - a.probability).slice(0, 16);
   const spin = (+$("optRotate").value * Math.PI) / 180;   // rotate slider: spin around the vertical axis
   const pts = shown.map((st) => {
@@ -577,12 +577,12 @@ function qSphere(host, noteEl, s) {
     return { ...st, X: cx + x, Y: sy(z, d), d, r: 3 + 7 * Math.sqrt(st.probability) };
   }).sort((a, b) => a.d - b.d);                    // far dots first
   // label every dot when there are at most 16, otherwise only the 12 most likely
-  const labelled = new Set([...pts].sort((a, b) => b.probability - a.probability).slice(0, pts.length <= 16 ? 16 : 12));
+  const labelled = new Set([...pts].sort((a, b) => b.probability - a.probability).slice(0, state.nq > 8 ? 6 : state.nq > 6 ? 8 : pts.length <= 16 ? 16 : 12));
   const showLabels = $("optLabels").checked, showPhase = $("optPhase").checked;
   for (const p of pts) svg += `<line x1="${cx}" y1="${cy}" x2="${p.X}" y2="${p.Y}" stroke="${phaseColor(p.phase)}" stroke-width="1" opacity=".4"/>`;
   const placed = [];
   for (const p of pts) {
-    svg += `<circle class="dot" data-tip="|${p.bitstring}⟩  ${(p.probability * 100).toFixed(2)}%  phase ${fmtAngle(p.phase)}" cx="${p.X}" cy="${p.Y}" r="${p.r}" fill="${phaseColor(p.phase)}" stroke="#E6EAF2" stroke-opacity=".7"/>`;
+    svg += `<circle class="dot" data-tip="|${p.bitstring}⟩  ${(p.probability * 100).toFixed(2)}%  phase ${fmtAngle(p.phase)}" cx="${p.X}" cy="${p.Y}" r="${p.r}" fill="${phaseColor(p.phase)}" style="stroke:var(--dot-ring)" stroke-opacity=".7"/>`;
     if (showLabels && labelled.has(p)) {
       const w = (p.bitstring.length + (showPhase ? 6 : 0)) * 7.4, x = p.X + p.r + 4;
       let y = p.Y + 4;
@@ -835,6 +835,11 @@ async function init() {
     });
     const load = async (ex) => { mainCode.set(ex.qasm); await parseFromCode(); };
     sel.addEventListener("change", async () => { if (sel.value === "") return; const ex = examples[+sel.value]; sel.value = ""; await load(ex); });
+  $("themeBtn").addEventListener("click", () => {    // light / dark switch, remembered between visits
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("theme", next); } catch (e) { /* private window: just don't remember */ }
+  });
     document.querySelectorAll(".quick-card").forEach((b) => b.addEventListener("click", () => {
       const ex = examples.find((e) => e.name === b.dataset.example);
       if (ex) load(ex);

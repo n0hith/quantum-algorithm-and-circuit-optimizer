@@ -1,11 +1,13 @@
 """Equivalence check, statistics and noise simulation."""
+import numpy as np
 from qiskit import transpile
-from qiskit.quantum_info import Operator, hellinger_fidelity
+from qiskit.quantum_info import Operator, Statevector, hellinger_fidelity
 from qiskit_aer import AerSimulator
 from qiskit_aer.noise import NoiseModel, depolarizing_error
 
 # Largest circuit the web platform accepts (see docs/JUDGE_QA.md for why)
 MAX_QUBITS = 10
+EXACT_CHECK_QUBITS = 7   # up to here we compare the full circuit matrices
 
 TWO_QUBIT_GATES = ["cx", "rzz", "ccx"]
 
@@ -13,7 +15,18 @@ TWO_QUBIT_GATES = ["cx", "rzz", "ccx"]
 # Verification: reliability (same results)
 def is_same(original, optimized):
     """True if both circuits do the same thing (global phase is ignored)."""
-    return Operator(original).equiv(Operator(optimized))
+    if original.num_qubits <= EXACT_CHECK_QUBITS:
+        return Operator(original).equiv(Operator(optimized))
+    # Big circuits: building the full matrix takes ~20 s at 10 qubits, so push a few
+    # random states through both circuits instead. Two different circuits give
+    # different outputs on a random state (with probability 1), so this is a safe check.
+    rng = np.random.default_rng(7)
+    for _ in range(3):
+        v = rng.normal(size=2 ** original.num_qubits) + 1j * rng.normal(size=2 ** original.num_qubits)
+        start = Statevector(v / np.linalg.norm(v))
+        if not start.evolve(original).equiv(start.evolve(optimized)):
+            return False
+    return True
 
 
 # Verification: feasibility (only rx, ry, rz, rzz gates)

@@ -31,7 +31,7 @@ Yes. Before the noise test, the original is broken into basic gates (CNOT plus r
 Each CNOT-Rz-CNOT pattern becomes a single Rzz rotation gate. That is 2 two-qubit gates replaced by 1 (QAOA 8 qubits: 32 -> 16).
 
 **Why only 10 qubits?**
-To prove two circuits do the same thing we compare their full matrices, which gets about 4x slower with every extra qubit. We measured the full Optimize request (optimize + exact check + noise simulation) on this laptop: 6 qubits 1.2 s, 8 qubits 1.3 s, 10 qubits 3.4 s (a Toffoli-heavy 10-qubit circuit: 4.4 s). Beyond 10 qubits the exact check becomes too slow and memory-hungry for a laptop demo.
+To prove two circuits do the same thing we compare their full matrices (up to 7 qubits), which gets about 4x slower with every extra qubit. From 8 to 10 qubits we send 3 random quantum states through both circuits and compare the outputs: two different circuits always give different outputs on a random state, so this is a safe check, and it takes 0.2 s instead of about 19 s at 10 qubits. We measured the full Optimize request (optimize + exact check + noise simulation) on this laptop: 6 qubits 1.2 s, 8 qubits 1.3 s, 10 qubits about 3.8 s (the Big messy 10-qubit example). Beyond 10 qubits the exact check becomes too slow and memory-hungry for a laptop demo.
 
 **Why simulated, not real hardware?**
 Real hardware needs accounts, queues and calibration, which is out of scope for a hackathon. Our noise model (0.1% error on one-qubit gates, 2% on two-qubit gates) is roughly like real chips. This is our stated limitation. The output is standard OpenQASM, so it can be sent to real hardware later.
