@@ -1,7 +1,7 @@
 # Quantum Algorithm and Circuit Optimizer
 *Team The Small Council*
 
-Takes a quantum circuit (built-in example or pasted OpenQASM 2.0, max 5 qubits) and optimizes it in two steps:
+Takes a quantum circuit (built-in example or pasted OpenQASM 2.0, max 5 qubits in the Streamlit app, max 10 in the web platform) and optimizes it in two steps:
 
 1. **Remove noisy gates** – Toffoli is broken into simpler gates, gates that undo each other (CNOT-CNOT, H-H) are cancelled, neighbouring rotations are merged.
 2. **Replace with rotation gates** – everything is rewritten using only `rx`, `ry`, `rz` and `rzz`.

@@ -30,6 +30,10 @@ Click **Download optimized QASM**.
 "The output is standard OpenQASM 2.0, so it works with any hardware or toolkit."
 
 **1:55 - Close**
-"Assumption: up to 5 qubits. Limitation: results are on a simulated noisy quantum computer. Thank you."
+"Assumption: up to 10 qubits. Limitation: results are on a simulated noisy quantum computer. Thank you."
+
+**Bonus if there is time - a real algorithm**
+Pick **QAOA MaxCut (8 qubits, 2 layers)**, click **Optimize**.
+"This is QAOA, a real quantum algorithm, on 8 qubits. Its noisy two-qubit gates are cut in half, **32 to 16**, and the correct-answer rate under noise goes from **94.9% to 97.6%**. Each CNOT-Rz-CNOT pattern became one Rzz rotation."
 
 Numbers come from `run_checks.py` (Messy demo: two-qubit gates 30 -> 5, total gates 55 -> 22, depth 38 -> 14, noise 76.8% -> 94.0%).

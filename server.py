@@ -13,9 +13,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from qiskit import qasm2
 
-from examples import get_examples
-from optimizer import MAX_QUBITS, optimize
-from verify import get_stats, is_feasible, is_same, make_fair_original, noise_test
+from examples import get_example_groups, get_examples
+from optimizer import optimize
+from verify import MAX_QUBITS, get_stats, is_feasible, is_same, make_fair_original, noise_test
 
 STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="Quantum Algorithm and Circuit Optimizer")
@@ -89,7 +89,13 @@ def home():
 
 @app.get("/api/examples")
 def api_examples():
-    return [{"name": n, "qasm": qasm2.dumps(qc)} for n, qc in get_examples().items()]
+    groups = get_example_groups()
+    return [{"name": n, "group": groups[n], "qasm": qasm2.dumps(qc)} for n, qc in get_examples().items()]
+
+
+@app.get("/api/config")
+def api_config():
+    return {"max_qubits": MAX_QUBITS}
 
 
 @app.post("/api/parse")
@@ -103,8 +109,9 @@ def api_parse(body: QasmIn):
         if name == "barrier":
             continue
         qubits = [qc.find_bit(q).index for q in inst.qubits]
-        column = max(next_free[q] for q in qubits)
-        for q in qubits:
+        span = range(min(qubits), max(qubits) + 1)  # a tall gate blocks every wire it crosses
+        column = max(next_free[q] for q in span)
+        for q in span:
             next_free[q] = column + 1
         gates.append({"name": name, "qubits": qubits,
                       "params": [float(p) for p in inst.operation.params],

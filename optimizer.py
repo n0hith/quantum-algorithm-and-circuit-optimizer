@@ -1,7 +1,7 @@
 """The two optimization steps."""
 from qiskit import QuantumCircuit, transpile
 
-MAX_QUBITS = 5
+MAX_QUBITS = 5  # limit of the Streamlit backup app only; the web platform uses verify.MAX_QUBITS
 
 
 # Design step: prepare the input circuit (remove measurements)

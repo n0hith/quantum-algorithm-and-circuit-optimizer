@@ -9,6 +9,11 @@ Real numbers below come from `run_checks.py`.
 | Messy demo circuit | 30 -> 5 | 76.8% -> 94.0% |
 | GHZ state | 2 -> 2 | 97.7% -> 97.2% |
 | Grover search, 2 qubits | 2 -> 2 | 95.7% -> 96.4% |
+| QAOA MaxCut (4 qubits, 2 layers) | 16 -> 8 | 99.3% -> 99.7% |
+| QAOA MaxCut (8 qubits, 2 layers) | 32 -> 16 | 94.9% -> 97.6% |
+| Trotter Ising simulation (4 qubits, 4 steps) | 24 -> 12 | 99.0% -> 99.7% |
+| VQE chemistry ladder (4 qubits) | 6 -> 5 | 97.2% -> 97.4% |
+| Full adder (4 qubits) | 15 -> 11 | 79.3% -> 83.5% |
 
 **Can rotation gates really replace CNOT?**
 Single-qubit rotations alone cannot, because they never link two qubits. That is why we also use Rzz, a two-qubit rotation gate that some hardware runs directly. A CNOT equals an Rzz plus a few single-qubit rotations.
@@ -22,8 +27,11 @@ GHZ is already a clean circuit. There is nothing to remove, so the optimizer can
 **Is the comparison fair?**
 Yes. Before the noise test, the original is broken into basic gates (CNOT plus rotations) without any cleanup. Otherwise the simulator would treat a Toffoli as one perfect gate and unfairly favour the original. The "before" numbers in the table use the same fair version. Both circuits run with the same noise model and the same random seed.
 
-**Why only 5 qubits?**
-It was a time-constrained build (3 hours), and the mathematical equivalence check gets slow as qubits grow. Five qubits is enough to show Toffoli, GHZ and Grover.
+**Why does QAOA halve the noisy gates?**
+Each CNOT-Rz-CNOT pattern becomes a single Rzz rotation gate. That is 2 two-qubit gates replaced by 1 (QAOA 8 qubits: 32 -> 16).
+
+**Why only 10 qubits?**
+To prove two circuits do the same thing we compare their full matrices, which gets about 4x slower with every extra qubit. We measured the full Optimize request (optimize + exact check + noise simulation) on this laptop: 6 qubits 1.2 s, 8 qubits 1.3 s, 10 qubits 3.4 s (a Toffoli-heavy 10-qubit circuit: 4.4 s). Beyond 10 qubits the exact check becomes too slow and memory-hungry for a laptop demo.
 
 **Why simulated, not real hardware?**
 Real hardware needs accounts, queues and calibration, which is out of scope for a hackathon. Our noise model (0.1% error on one-qubit gates, 2% on two-qubit gates) is roughly like real chips. This is our stated limitation. The output is standard OpenQASM, so it can be sent to real hardware later.

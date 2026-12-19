@@ -4,6 +4,9 @@ from qiskit.quantum_info import Operator, hellinger_fidelity
 from qiskit_aer import AerSimulator
 from qiskit_aer.noise import NoiseModel, depolarizing_error
 
+# Largest circuit the web platform accepts (see docs/JUDGE_QA.md for why)
+MAX_QUBITS = 10
+
 TWO_QUBIT_GATES = ["cx", "rzz", "ccx"]
 
 
