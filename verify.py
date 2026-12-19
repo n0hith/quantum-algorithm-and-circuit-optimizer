@@ -72,7 +72,10 @@ def noise_test(original, optimized, shots=20000):
     noisy_sim = AerSimulator(noise_model=build_noise_model())
     noisy_orig = _run(fair, noisy_sim, shots, seed=2)
     noisy_opt = _run(optimized, noisy_sim, shots, seed=2)
+    as_probs = lambda counts: {k.replace(" ", ""): n / shots for k, n in counts.items()}
     return {
         "original": 100 * hellinger_fidelity(ideal, noisy_orig),
         "optimized": 100 * hellinger_fidelity(ideal, noisy_opt),
+        # the counts behind the scores, as probabilities (used by the charts)
+        "counts": {"ideal": as_probs(ideal), "original": as_probs(noisy_orig), "optimized": as_probs(noisy_opt)},
     }

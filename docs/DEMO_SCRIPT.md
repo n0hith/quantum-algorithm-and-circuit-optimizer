@@ -14,7 +14,7 @@ Click in the code box and add a line `h q[1];`. Wait a moment.
 "It also works the other way. Type code and the drawing updates."
 
 **0:55 - Optimize**
-Pick **Messy demo circuit** from the example dropdown, click **Optimize**.
+Open **File > Load example > Messy demo circuit**, click **Optimize**.
 "Step one removes noisy gates: Toffoli is broken down, gates that cancel are removed. Step two rewrites everything in Rx, Ry, Rz and one two-qubit rotation, Rzz."
 Point at the flow line, then the table: "Two-qubit gates 30 to 5. Total gates 55 to 22. Depth 38 to 14."
 

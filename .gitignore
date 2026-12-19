@@ -1,3 +1,9 @@
 venv/
 __pycache__/
 *.pyc
+shots/
+shots2/
+.playwright/
+playwright-report/
+test-results/
+*.log

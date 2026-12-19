@@ -8,84 +8,143 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+<div class="shell" id="shell">
 
-<!-- ============ Top bar ============ -->
-<header class="topbar">
-  <div class="brand">
-    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-      <ellipse cx="16" cy="16" rx="13" ry="5.5" fill="none" stroke="#22D3EE" stroke-width="2" transform="rotate(-30 16 16)"/>
-      <circle cx="16" cy="16" r="5" fill="#7C5CFF"/>
-      <circle cx="26" cy="10.5" r="2.2" fill="#22D3EE"/>
-    </svg>
-    <span class="brand-name">Quantum Algorithm &amp; Circuit Optimizer</span>
-  </div>
-  <div class="controls">
-    <select id="exampleSelect" aria-label="Load an example"><option value="">Load example…</option></select>
+  <!-- ============ Top bar ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <ellipse cx="16" cy="16" rx="13" ry="5.5" fill="none" stroke="#22D3EE" stroke-width="2" transform="rotate(-30 16 16)"/>
+        <circle cx="16" cy="16" r="5" fill="#7C5CFF"/><circle cx="26" cy="10.5" r="2.2" fill="#22D3EE"/>
+      </svg>
+      <span class="brand-name">Quantum Algorithm &amp; Circuit Optimizer</span>
+    </div>
+    <div class="team">Team The Small Council</div>
+  </header>
+
+  <!-- ============ Menu / tool bar ============ -->
+  <nav class="menubar">
+    <div class="menu">
+      <button class="menu-btn">File</button>
+      <div class="menu-pop">
+        <button class="item" id="mNew">New</button>
+        <div class="item has-sub">Load example <span class="chev">▸</span><div class="sub menu-pop" id="exampleMenu"></div></div>
+        <button class="item" id="mDownload">Download QASM</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-btn">Edit</button>
+      <div class="menu-pop">
+        <button class="item" id="mUndo">Undo <kbd>Ctrl+Z</kbd></button>
+        <button class="item" id="mRedo">Redo <kbd>Ctrl+Y</kbd></button>
+        <button class="item" id="mClear">Clear</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-btn">View</button>
+      <div class="menu-pop">
+        <label class="item"><input type="checkbox" id="vGates" checked> Gates panel</label>
+        <label class="item"><input type="checkbox" id="vCode" checked> Code panel</label>
+        <label class="item"><input type="checkbox" id="vCharts" checked> Charts panel</label>
+      </div>
+    </div>
+    <span class="sep"></span>
+    <button class="icon-btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo">
+      <svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -5)"/></svg></button>
+    <button class="icon-btn" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo">
+      <svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H9a5 5 0 000 10h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -5)"/></svg></button>
+    <span class="sep"></span>
     <label class="inline">Qubits <select id="qubitCount" aria-label="Number of qubits"></select></label>
-    <button id="clearBtn" class="btn ghost">Clear</button>
+    <span class="spacer"></span>
     <button id="optimizeBtn" class="btn primary" title="Ctrl+Enter">Optimize ▶</button>
+  </nav>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="build">Build</button>
+    <button class="tab" data-tab="results" id="resultsTab" disabled>Results</button>
   </div>
-  <div class="team">Team The Small Council</div>
-</header>
 
-<main>
-  <!-- ============ Workspace ============ -->
-  <section class="workspace">
-    <aside class="panel palette" aria-label="Gate palette">
-      <div class="palette-group">
-        <div class="group-label">Basic</div>
-        <div class="tiles">
-          <div class="tile basic" draggable="true" data-gate="h" data-tip="H — Hadamard: puts a qubit into superposition">H</div>
-          <div class="tile basic" draggable="true" data-gate="x" data-tip="X — bit flip (NOT)">X</div>
-          <div class="tile basic" draggable="true" data-gate="z" data-tip="Z — phase flip">Z</div>
+  <!-- ============ BUILD view ============ -->
+  <section id="buildView" class="buildview">
+    <div class="workspace">
+      <aside class="panel gates-panel" id="gatesPanel" aria-label="Gates">
+        <div class="panel-head"><span>Gates</span></div>
+        <div class="palette">
+          <div class="group-label">Basic</div>
+          <div class="tiles">
+            <div class="tile basic" draggable="true" data-gate="h" data-tip="H — Hadamard: puts a qubit into superposition">H</div>
+            <div class="tile basic" draggable="true" data-gate="x" data-tip="X — bit flip (NOT)">X</div>
+            <div class="tile basic" draggable="true" data-gate="z" data-tip="Z — phase flip">Z</div>
+          </div>
+          <div class="group-label">Rotations</div>
+          <div class="tiles">
+            <div class="tile rot" draggable="true" data-gate="rx" data-tip="Rx — rotate around the X axis (you pick the angle)">Rx</div>
+            <div class="tile rot" draggable="true" data-gate="ry" data-tip="Ry — rotate around the Y axis (you pick the angle)">Ry</div>
+            <div class="tile rot" draggable="true" data-gate="rz" data-tip="Rz — rotate around the Z axis (you pick the angle)">Rz</div>
+          </div>
+          <div class="group-label">Multi-qubit <span class="tag">noisy</span></div>
+          <div class="tiles">
+            <div class="tile multi" draggable="true" data-gate="cx" data-tip="CNOT — 2-qubit gate, noisy on hardware">CNOT</div>
+            <div class="tile multi" draggable="true" data-gate="cz" data-tip="CZ — 2-qubit gate, noisy on hardware">CZ</div>
+            <div class="tile multi" draggable="true" data-gate="ccx" data-tip="Toffoli — 3-qubit gate, very noisy on hardware">CCX</div>
+          </div>
+          <div class="group-label">Output</div>
+          <div class="tiles">
+            <div class="tile meas" draggable="true" data-gate="measure" data-tip="Measure — read a qubit into the classical wire">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 17a8 8 0 0116 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17l5-7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="palette-group">
-        <div class="group-label">Rotations</div>
-        <div class="tiles">
-          <div class="tile rot" draggable="true" data-gate="rx" data-tip="Rx — rotate around the X axis (you pick the angle)">Rx</div>
-          <div class="tile rot" draggable="true" data-gate="ry" data-tip="Ry — rotate around the Y axis (you pick the angle)">Ry</div>
-          <div class="tile rot" draggable="true" data-gate="rz" data-tip="Rz — rotate around the Z axis (you pick the angle)">Rz</div>
-        </div>
-      </div>
-      <div class="palette-group">
-        <div class="group-label">Multi-qubit <span class="tag">noisy</span></div>
-        <div class="tiles">
-          <div class="tile multi" draggable="true" data-gate="cx" data-tip="CNOT — 2-qubit gate, noisy on hardware">CNOT</div>
-          <div class="tile multi" draggable="true" data-gate="cz" data-tip="CZ — 2-qubit gate, noisy on hardware">CZ</div>
-          <div class="tile multi wide" draggable="true" data-gate="ccx" data-tip="Toffoli — 3-qubit gate, very noisy on hardware">Toffoli</div>
-        </div>
-      </div>
-      <p class="palette-hint">Drag a gate onto a wire</p>
-    </aside>
+      </aside>
 
-    <div class="panel canvas-panel">
-      <div class="panel-head"><span>Circuit</span><span class="muted small" id="canvasInfo"></span></div>
-      <div class="canvas-scroll" id="canvasScroll">
-        <div class="canvas" id="builder"></div>
-        <div class="empty-state" id="emptyState">Drag gates here or type code →</div>
+      <div class="panel circuit-panel">
+        <div class="panel-head"><span>Circuit</span><span class="muted small" id="canvasInfo"></span></div>
+        <div class="canvas-scroll" id="canvasScroll">
+          <div class="canvas" id="builder"></div>
+          <div class="empty-state" id="emptyState">Drag gates here or type code →</div>
+        </div>
+      </div>
+
+      <div class="panel code-panel" id="codePanel">
+        <div class="panel-head"><span>OpenQASM 2.0</span></div>
+        <div id="mainCode" class="code-host"></div>
+        <div id="codeError" class="bar bad hidden"></div>
+        <div id="codeNote" class="bar warn hidden"></div>
       </div>
     </div>
 
-    <div class="panel code-panel">
-      <div class="panel-head"><span>OpenQASM code</span><span class="muted small">2.0</span></div>
-      <div id="mainCode" class="code-host"></div>
-      <div id="codeError" class="bar bad hidden"></div>
-      <div id="codeNote" class="bar warn hidden"></div>
+    <div class="bottom" id="chartsPanel">
+      <div class="panel chart-panel">
+        <div class="panel-head">
+          <select id="modeA" class="head-select" aria-label="Chart A"><option value="prob">Probabilities</option><option value="noisy">Noisy results</option></select>
+        </div>
+        <div class="chart-host" id="chartA"></div>
+        <div class="chart-note" id="noteA"></div>
+      </div>
+      <div class="panel chart-panel">
+        <div class="panel-head">
+          <select id="modeB" class="head-select" aria-label="Chart B"><option value="qsphere">Q-sphere</option><option value="statevec">Statevector</option></select>
+          <span class="sphere-ctl" id="sphereCtl">
+            <label><input type="checkbox" id="optLabels" checked> State labels</label>
+            <label><input type="checkbox" id="optPhase"> Phase angle</label>
+            <label>Rotate <input type="range" id="optRotate" min="0" max="360" value="0" aria-label="Rotate the sphere"></label>
+          </span>
+        </div>
+        <div class="chart-host" id="chartB"></div>
+        <div class="chart-note" id="noteB"></div>
+      </div>
     </div>
   </section>
 
-  <!-- ============ Results ============ -->
-  <section id="results" class="results hidden">
+  <!-- ============ RESULTS view ============ -->
+  <section id="resultsView" class="resultsview hidden">
     <div id="skeleton" class="hidden">
       <div class="sk-row"><div class="sk big"></div><div class="sk big"></div><div class="sk"></div><div class="sk"></div></div>
       <div class="sk wide"></div>
       <div class="sk-row"><div class="sk tall"></div><div class="sk tall"></div></div>
     </div>
-
     <div id="resultBody">
       <div class="kpis" id="kpis"></div>
-
       <div class="stepper" id="stepper"></div>
       <p class="step-desc" id="stepDesc"></p>
 
@@ -102,6 +161,21 @@
 
       <h2>Verification: viability, reliability, feasibility</h2>
       <div class="checks" id="checks"></div>
+
+      <div class="res-charts">
+        <div class="panel">
+          <div class="panel-head"><span>Probabilities: original vs optimized</span></div>
+          <div class="chart-host tall" id="resProb"></div>
+          <div class="chart-note" id="resProbNote"></div>
+          <p class="caption">Same bars = same results (Reliability).</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>Noisy results</span></div>
+          <div class="chart-host tall" id="resNoisy"></div>
+          <div class="chart-note" id="resNoisyNote"></div>
+          <p class="caption">Optimized stays closer to the ideal under noise (Viability).</p>
+        </div>
+      </div>
 
       <div class="panel noise">
         <div class="panel-head"><span>Correct results on a simulated noisy quantum computer</span></div>
@@ -130,13 +204,14 @@
       </div>
     </div>
   </section>
-</main>
 
-<footer id="footer">Assumption: supports up to <span id="maxQ">10</span> qubits — checking that two circuits give exactly
-  the same results gets about 4× slower with every extra qubit, so larger circuits are too slow to verify on a laptop.
-  Limitation: results are shown on a simulated noisy quantum computer.</footer>
+  <footer id="footer">Assumption: supports up to <span id="maxQ">10</span> qubits — checking that two circuits give exactly
+    the same results gets about 4× slower with every extra qubit, so larger circuits are too slow to verify on a laptop.
+    Limitation: results are shown on a simulated noisy quantum computer.</footer>
+</div>
 
 <div id="popover" class="popover hidden"></div>
+<div id="chartTip" class="chart-tip hidden"></div>
 <div id="toasts" class="toasts"></div>
 <script src="/static/app.js"></script>
 </body>
