@@ -3,6 +3,7 @@ from math import pi
 from qiskit import QuantumCircuit
 
 
+# Input: built-in example circuit
 def toffoli_circuit():
     qc = QuantumCircuit(3)
     qc.h(0)
@@ -11,6 +12,7 @@ def toffoli_circuit():
     return qc
 
 
+# Input: built-in example circuit
 def repeated_cnots():
     qc = QuantumCircuit(2)
     qc.h(0)
@@ -21,6 +23,7 @@ def repeated_cnots():
     return qc
 
 
+# Input: built-in example circuit (main demo)
 def messy_demo():
     """Deliberately wasteful circuit: lots of gates that cancel or merge."""
     qc = QuantumCircuit(4)
@@ -51,6 +54,7 @@ def messy_demo():
     return qc
 
 
+# Input: built-in algorithm example
 def ghz_state():
     qc = QuantumCircuit(3)
     qc.h(0)
@@ -59,6 +63,7 @@ def ghz_state():
     return qc
 
 
+# Input: built-in algorithm example
 def grover_2q():
     """Grover search for the state |11> on 2 qubits (one round)."""
     qc = QuantumCircuit(2)
@@ -72,6 +77,7 @@ def grover_2q():
     return qc
 
 
+# Input: list of built-in example circuits
 def get_examples():
     return {
         "Toffoli circuit": toffoli_circuit(),

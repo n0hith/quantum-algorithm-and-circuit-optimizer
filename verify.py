@@ -7,11 +7,19 @@ from qiskit_aer.noise import NoiseModel, depolarizing_error
 TWO_QUBIT_GATES = ["cx", "rzz", "ccx"]
 
 
+# Verification: reliability (same results)
 def is_same(original, optimized):
     """True if both circuits do the same thing (global phase is ignored)."""
     return Operator(original).equiv(Operator(optimized))
 
 
+# Verification: feasibility (only rx, ry, rz, rzz gates)
+def is_feasible(qc):
+    """True if the circuit uses only rx, ry, rz and rzz gates."""
+    return set(qc.count_ops()) <= {"rx", "ry", "rz", "rzz"}
+
+
+# Verification: before/after gate statistics
 def get_stats(qc):
     ops = dict(qc.count_ops())
     return {
@@ -22,6 +30,7 @@ def get_stats(qc):
     }
 
 
+# Verification: viability (fair baseline for the original circuit)
 def make_fair_original(qc):
     """Break Toffoli into basic gates WITHOUT cleaning up, so the noise
     comparison is gate-for-gate fair (the simulator would otherwise treat a
@@ -29,6 +38,7 @@ def make_fair_original(qc):
     return transpile(qc, basis_gates=["cx", "rx", "ry", "rz"], optimization_level=0)
 
 
+# Verification: viability (noise model of a real-like chip)
 def build_noise_model():
     noise = NoiseModel()
     noise.add_all_qubit_quantum_error(
@@ -38,6 +48,7 @@ def build_noise_model():
     return noise
 
 
+# Verification: viability (run a circuit on the simulator)
 def _run(qc, simulator, shots, seed=None):
     measured = qc.measure_all(inplace=False)
     # keep the gates exactly as given; just make them runnable on the simulator
@@ -48,6 +59,7 @@ def _run(qc, simulator, shots, seed=None):
     return simulator.run(measured, **kwargs).result().get_counts()
 
 
+# Verification: viability (noise score comparison)
 def noise_test(original, optimized, shots=20000):
     """Returns {"original": %, "optimized": %} - how close each noisy run
     gets to the perfect answer."""

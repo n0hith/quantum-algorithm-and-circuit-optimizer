@@ -5,7 +5,7 @@ from qiskit import QuantumCircuit, qasm2
 
 from examples import get_examples
 from optimizer import MAX_QUBITS, optimize
-from verify import get_stats, is_same, noise_test
+from verify import get_stats, is_feasible, is_same, make_fair_original, noise_test
 
 st.set_page_config(page_title="Quantum Circuit Optimizer", layout="wide")
 st.title("Quantum Algorithm and Circuit Optimizer")
@@ -13,6 +13,7 @@ st.caption("Team The Small Council")
 
 
 @st.cache_data(show_spinner="Optimizing and simulating noise...")
+# Design flow + verification: runs everything once per circuit
 def run_pipeline(qasm_text):
     """Does all the heavy work once per circuit (cached by its OpenQASM text)."""
     qc = qasm2.loads(qasm_text, custom_instructions=qasm2.LEGACY_CUSTOM_INSTRUCTIONS)
@@ -22,12 +23,14 @@ def run_pipeline(qasm_text):
         "steps": steps,
         "final": final,
         "same": is_same(original, final),
-        "before": get_stats(original),
+        "feasible": is_feasible(final),
+        "before": get_stats(make_fair_original(original)),
         "after": get_stats(final),
         "noise": noise_test(original, final),
     }
 
 
+# Output: show a circuit drawing
 def draw(qc, title):
     st.markdown(f"**{title}**")
     fig = qc.draw("mpl", fold=40)
@@ -86,19 +89,34 @@ st.subheader("Before vs after")
 b, a = result["before"], result["after"]
 st.table({
     "": ["Total gates", "Two-qubit gates", "Depth"],
-    "Before": [b["total gates"], b["two-qubit gates"], b["depth"]],
-    "After": [a["total gates"], a["two-qubit gates"], a["depth"]],
+    "Original (broken into basic gates)": [b["total gates"], b["two-qubit gates"], b["depth"]],
+    "Optimized": [a["total gates"], a["two-qubit gates"], a["depth"]],
 })
 
 # ---------- Verification ----------
-if result["same"]:
-    st.success("## ✓ Same results — verified mathematically")
-else:
-    st.error("## ✗ The circuits give different results")
-
-# ---------- Noise ----------
-st.subheader("Correct results on a simulated noisy quantum computer")
+st.subheader("Verification: viability, reliability, feasibility")
 noise = result["noise"]
+
+# Reliability: same results
+if result["same"]:
+    st.success("## ✓ Reliability: same results — verified mathematically")
+else:
+    st.error("## ✗ Reliability: the circuits give different results")
+
+# Feasibility: only rx, ry, rz, rzz
+if result["feasible"]:
+    st.success("✓ Feasibility: the optimized circuit uses only rx, ry, rz and rzz gates")
+else:
+    st.error("✗ Feasibility: the optimized circuit still contains other gates")
+
+# Viability: noise score
+msg = f"Viability: {noise['optimized']:.1f}% correct results vs {noise['original']:.1f}% for the original"
+if noise["optimized"] >= noise["original"]:
+    st.success("✓ " + msg)
+else:
+    st.error("✗ " + msg)
+
+st.markdown("**Correct results on a simulated noisy quantum computer**")
 fig, ax = plt.subplots(figsize=(5, 3))
 bars = ax.bar(["Original", "Optimized"], [noise["original"], noise["optimized"]],
               color=["#999999", "#2a9d8f"])
@@ -114,3 +132,7 @@ st.write("Real quantum computers make small errors on every gate, so a circuit w
 st.download_button("Download optimized circuit (OpenQASM 2.0)", qasm2.dumps(result["final"]),
                    file_name="optimized_circuit.qasm")
 st.caption("Standard format — works with any quantum hardware/toolkit")
+
+st.divider()
+st.caption("Assumption: supports circuits up to 5 qubits (time-constrained build). "
+           "Limitation: results are shown on a simulated noisy quantum computer.")
