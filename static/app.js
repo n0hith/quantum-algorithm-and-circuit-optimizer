@@ -61,15 +61,34 @@ async function withBusy(btn, busyLabel, fn) {
   }
 }
 
+// simple OpenQASM syntax colours: keywords violet, gate names cyan, numbers amber
+const KEYWORDS = new Set(["OPENQASM", "include", "qreg", "creg", "measure", "barrier", "gate", "opaque", "if", "reset"]);
+const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function highlight(src) {
+  return src.split("\n").map((line) => {
+    const ci = line.indexOf("//");
+    const code = ci < 0 ? line : line.slice(0, ci), comment = ci < 0 ? "" : line.slice(ci);
+    let h = esc(code);
+    h = h.replace(/"[^"]*"/g, (m) => `<span class="s">${m}</span>`);   // strings first, so tag attributes are never matched
+    h = h.replace(/^(\s*)([A-Za-z_]\w*)/, (m, sp, w) => sp + `<span class="${KEYWORDS.has(w) ? "k" : "g"}">${w}</span>`);
+    h = h.replace(/(?<![\w.\[])(\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|pi)(?!\w)/g, '<span class="n">$1</span>');
+    return h + (comment ? `<span class="c">${esc(comment)}</span>` : "");
+  }).join("\n") + "\n";
+}
+
+// code box = one gutter of line numbers + a transparent textarea over a coloured copy of the text
 function makeCodeBox(host) {
-  host.innerHTML = '<div class="codebox"><pre class="gutter"></pre><textarea spellcheck="false" wrap="off"></textarea></div>';
-  const gutter = host.querySelector(".gutter"), ta = host.querySelector("textarea");
+  host.innerHTML = '<div class="codebox"><pre class="gutter"></pre><div class="code-wrap"><pre class="hl" aria-hidden="true"></pre><textarea spellcheck="false" wrap="off"></textarea></div></div>';
+  const gutter = host.querySelector(".gutter"), hl = host.querySelector(".hl"), ta = host.querySelector("textarea");
+  const syncScroll = () => { gutter.scrollTop = ta.scrollTop; hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; };
   const refresh = () => {
     const n = ta.value.split("\n").length;
     gutter.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n");
+    hl.innerHTML = highlight(ta.value);
+    syncScroll();
   };
   ta.addEventListener("input", refresh);
-  ta.addEventListener("scroll", () => (gutter.scrollTop = ta.scrollTop));
+  ta.addEventListener("scroll", syncScroll);
   return { ta, get: () => ta.value, set: (v) => { ta.value = v; refresh(); } };
 }
 const mainCode = makeCodeBox($("mainCode"));
@@ -111,7 +130,7 @@ function fmtAngle(v) {
 }
 
 // ================================================================ circuit drawing (builder + results)
-const LABEL_W = 44, CW = 58, RH = 52, PAD = 12, BW = 38, BH = 34;
+const LABEL_W = 48, CW = 64, RH = 56, PAD = 12, BW = 44, BH = 38;
 const cxOf = (col) => LABEL_W + col * CW + CW / 2;
 const cyOf = (row) => PAD + row * RH + RH / 2;
 const PALETTE_NAMES = { h: "H", x: "X", z: "Z", rx: "Rx", ry: "Ry", rz: "Rz" };
@@ -135,6 +154,7 @@ function drawCircuit(host, nq, gates, opt) {
   const maxCol = gates.reduce((m, g) => Math.max(m, g.column), -1);
   const fill = opt.minWidth ? Math.floor((opt.minWidth - LABEL_W - 28) / CW) : 0;   // wires reach the panel edge
   const cols = Math.max(maxCol + (opt.editable ? 3 : 2), fill, 3);
+  host.dataset.cols = cols;
   host.style.width = LABEL_W + cols * CW + 12 + "px";
   host.style.height = PAD * 2 + rows * RH + "px";
 
@@ -219,13 +239,29 @@ function drawGate(host, g, opt) {
 }
 
 // ================================================================ builder
+// the workspace row is just tall enough for the wires (but never shorter than the gate palette)
+function fitWorkspace() {
+  const bv = $("buildView"), ws = $("workspace");
+  if (bv.classList.contains("hidden")) return;
+  const wanted = 44 + 8 + PAD * 2 + (state.nq + 1) * RH + 16;
+  const palette = document.querySelector(".palette");
+  const minH = palette.scrollHeight + 44 + 2;
+  ws.style.height = Math.round(Math.max(minH, Math.min(wanted, bv.clientHeight * 0.62))) + "px";
+}
+
 function renderBuilder() {
   drawCircuit($("builder"), state.nq, state.gates, {
     editable: true, minWidth: $("canvasScroll").clientWidth,
     onDrop: handleDrop,
     onDelete: (g) => { state.gates = state.gates.filter((x) => x.id !== g.id); commit(); },
   });
-  $("emptyState").classList.toggle("hidden", state.gates.length > 0);
+  fitWorkspace();
+  const es = $("emptyState");
+  es.classList.toggle("hidden", state.gates.length > 0);
+  es.style.left = 8 + LABEL_W + "px";                               // exactly over the wires
+  es.style.width = +$("builder").dataset.cols * CW + "px";
+  es.style.top = 8 + PAD + "px";                                   // centred on the qubit wires, not the classical wire
+  es.style.height = Math.max(state.nq * RH, 124) + "px";
   const n = state.gates.length;
   $("canvasInfo").textContent = `${state.nq} qubit${state.nq > 1 ? "s" : ""} · ${n} gate${n === 1 ? "" : "s"}`;
 }
@@ -290,9 +326,9 @@ function redo() { if (histIdx < history.length - 1) restoreHistory(histIdx + 1);
 function refreshButtons() {
   if (busyCount) return;
   const canUndo = histIdx > 0, canRedo = histIdx < history.length - 1;
-  $("undoBtn").disabled = $("mUndo").disabled = !canUndo;
-  $("redoBtn").disabled = $("mRedo").disabled = !canRedo;
-  $("resultsTab").disabled = !R;
+  $("undoBtn").disabled = !canUndo;
+  $("redoBtn").disabled = !canRedo;
+  $("resultsTab").title = R ? "" : "Click Optimize first";
 }
 
 // ---------------- drag and drop
@@ -394,34 +430,9 @@ async function parseFromCode() {
 }
 
 // ================================================================ menus, tabs, view toggles, shortcuts
-function closeMenus() { document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open")); }
-document.querySelectorAll(".menu-btn").forEach((b) =>
-  b.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const m = b.parentElement, was = m.classList.contains("open");
-    closeMenus();
-    if (!was) m.classList.add("open");
-  }));
-document.addEventListener("click", (e) => { if (!e.target.closest(".menu")) closeMenus(); });
-document.querySelectorAll(".menu-pop button.item").forEach((b) => b.addEventListener("click", closeMenus));
-
-function resetCircuit(nq) {
-  state.nq = nq; state.gates = [];
-  $("qubitCount").value = String(nq);
-  commit();
-}
-$("mNew").addEventListener("click", () => resetCircuit(3));
-$("mClear").addEventListener("click", () => { state.gates = []; commit(); });
-$("mDownload").addEventListener("click", () => downloadText(mainCode.get(), "circuit.qasm"));
-$("mUndo").addEventListener("click", undo); $("undoBtn").addEventListener("click", undo);
-$("mRedo").addEventListener("click", redo); $("redoBtn").addEventListener("click", redo);
-
-for (const [id, cls] of [["vGates", "hide-gates"], ["vCode", "hide-code"], ["vCharts", "hide-charts"]]) {
-  $(id).addEventListener("change", () => {
-    $("shell").classList.toggle(cls, !$(id).checked);
-    requestAnimationFrame(renderBuilder);
-  });
-}
+$("clearBtn").addEventListener("click", () => { state.gates = []; commit(); });
+$("undoBtn").addEventListener("click", undo);
+$("redoBtn").addEventListener("click", redo);
 
 $("qubitCount").addEventListener("change", () => {
   state.nq = +$("qubitCount").value;
@@ -435,10 +446,13 @@ function showTab(name) {
   const results = name === "results";
   $("buildView").classList.toggle("hidden", results);
   $("resultsView").classList.toggle("hidden", !results);
-  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+  document.querySelectorAll(".seg-btn").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
   requestAnimationFrame(() => { if (results) { renderViews(); renderResultCharts(); } else { renderBuilder(); renderPanelA(); renderPanelB(); } });
 }
-document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
+document.querySelectorAll(".seg-btn").forEach((t) => t.addEventListener("click", () => {
+  if (t.dataset.tab === "results" && !R) return toast("Click Optimize first.");
+  showTab(t.dataset.tab);
+}));
 
 document.addEventListener("keydown", (e) => {
   const typing = /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName);
@@ -489,8 +503,8 @@ function barChart(host, noteEl, n, series) {
   }
   const W = Math.max(host.clientWidth - 16, 240), H = Math.max(host.clientHeight - 6, 120);
   const many = states.length, rot = many > 16 ? 90 : many > 8 ? 45 : 0;
-  const labelH = rot === 0 ? 14 : rot === 45 ? n * 4.6 + 10 : n * 6.4 + 6;
-  const m = { l: 46, r: 12, t: series.length > 1 ? 26 : 20, b: labelH + 30 };
+  const labelH = rot === 0 ? 16 : rot === 45 ? n * 5.2 + 12 : n * 7.4 + 8;
+  const m = { l: 48, r: 16, t: series.length > 1 ? 28 : 24, b: labelH + 34 };
   const pw = W - m.l - m.r, ph = Math.max(H - m.t - m.b, 40);
   let svg = `<svg width="${W}" height="${H}" role="img" aria-label="Probability bar chart">`;
   for (const g of [0, 25, 50, 75, 100]) {
@@ -500,7 +514,7 @@ function barChart(host, noteEl, n, series) {
   }
   svg += `<text class="svgtext" transform="translate(12 ${m.t + ph / 2}) rotate(-90)" text-anchor="middle">Probability (%)</text>`;
   svg += `<text class="svgtext" x="${m.l + pw / 2}" y="${H - 4}" text-anchor="middle"><title>rightmost bit is q[0]</title>Computational basis states</text>`;
-  const band = pw / many, gw = Math.min(band * 0.8, 28 * series.length), bw = gw / series.length;
+  const band = pw / many, gw = Math.min(band * 0.8, 48 * series.length), bw = gw / series.length;
   states.forEach((st, i) => {
     const cx = m.l + i * band + band / 2;
     const ly = m.t + ph + 8;
@@ -511,15 +525,15 @@ function barChart(host, noteEl, n, series) {
       const v = Math.max(0, Math.min(1, s.vals[st] || 0));
       const h = v * ph, x = cx - gw / 2 + si * bw;
       svg += `<rect class="bar" data-tip="|${st}⟩  ${s.name}: ${(v * 100).toFixed(2)}%" x="${x}" y="${m.t + ph - Math.max(h, v > 0 ? 1 : 0)}" width="${Math.max(bw - 1.5, 1)}" height="${Math.max(h, v > 0 ? 1 : 0)}" rx="2" fill="${s.color}"/>`;
-      if (series.length === 1 && many <= 8 && v > 0.005) svg += `<text class="svgtext strong" x="${x + bw / 2}" y="${m.t + ph - h - 5}" text-anchor="middle">${(v * 100).toFixed(1)}%</text>`;
+      if (series.length === 1 && v > 0.01 && band >= 40) svg += `<text class="svgtext strong" x="${x + bw / 2}" y="${m.t + ph - h - 5}" text-anchor="middle">${(v * 100).toFixed(1)}%</text>`;
     });
   });
   if (series.length > 1) {
     let lx = W - m.r;
     [...series].reverse().forEach((s) => {
-      const w = s.name.length * 6.2 + 22;
+      const w = s.name.length * 7 + 28;
       lx -= w;
-      svg += `<rect x="${lx}" y="6" width="10" height="10" rx="2" fill="${s.color}"/><text class="svgtext" x="${lx + 15}" y="15">${s.name}</text>`;
+      svg += `<rect x="${lx}" y="6" width="10" height="10" rx="2" fill="${s.color}"/><text class="svgtext" x="${lx + 16}" y="16">${s.name}</text>`;
     });
   }
   host.innerHTML = svg + "</svg>";
@@ -530,7 +544,7 @@ function barChart(host, noteEl, n, series) {
 }
 
 // ---- Q-sphere: SVG sphere with a 3D look
-const phaseColor = (ph) => `hsl(${Math.round((ph / (2 * Math.PI)) * 360)}, 85%, 62%)`;
+const phaseColor = (ph) => `hsl(${Math.round((ph / (2 * Math.PI)) * 360)}, 62%, 64%)`;   // slightly muted
 function qSphere(host, noteEl, s) {
   const n = s.num_qubits, A = 0.42, sinA = Math.sin(A), cosA = Math.cos(A);     // camera tilt
   let shown = s.states.filter((st) => st.probability > 0.001);
@@ -560,27 +574,31 @@ function qSphere(host, noteEl, s) {
     const k = st.bitstring.split("1").length - 1, th = (Math.PI * k) / n, m = ringSize[k];
     const phi = m === 1 ? 0 : (2 * Math.PI * (rank[st.bitstring] + 0.5)) / m + Math.PI / 2 + spin;
     const x = R * Math.sin(th) * Math.cos(phi), d = R * Math.sin(th) * Math.sin(phi), z = R * Math.cos(th);
-    return { ...st, X: cx + x, Y: sy(z, d), d, r: 4 + 14 * Math.sqrt(st.probability) };
+    return { ...st, X: cx + x, Y: sy(z, d), d, r: 3 + 7 * Math.sqrt(st.probability) };
   }).sort((a, b) => a.d - b.d);                    // far dots first
   // label every dot when there are at most 16, otherwise only the 12 most likely
   const labelled = new Set([...pts].sort((a, b) => b.probability - a.probability).slice(0, pts.length <= 16 ? 16 : 12));
   const showLabels = $("optLabels").checked, showPhase = $("optPhase").checked;
-  for (const p of pts) svg += `<line x1="${cx}" y1="${cy}" x2="${p.X}" y2="${p.Y}" stroke="${phaseColor(p.phase)}" stroke-width="1.4" opacity=".55"/>`;
+  for (const p of pts) svg += `<line x1="${cx}" y1="${cy}" x2="${p.X}" y2="${p.Y}" stroke="${phaseColor(p.phase)}" stroke-width="1" opacity=".4"/>`;
+  const placed = [];
   for (const p of pts) {
     svg += `<circle class="dot" data-tip="|${p.bitstring}⟩  ${(p.probability * 100).toFixed(2)}%  phase ${fmtAngle(p.phase)}" cx="${p.X}" cy="${p.Y}" r="${p.r}" fill="${phaseColor(p.phase)}" stroke="#E6EAF2" stroke-opacity=".7"/>`;
     if (showLabels && labelled.has(p)) {
-      svg += `<text class="svgtext mono strong" x="${p.X + p.r + 3}" y="${p.Y + 4}">${p.bitstring}${showPhase ? ` <tspan fill="${phaseColor(p.phase)}">${fmtAngle(p.phase)}</tspan>` : ""}</text>`;
+      const w = (p.bitstring.length + (showPhase ? 6 : 0)) * 7.4, x = p.X + p.r + 4;
+      let y = p.Y + 4;
+      for (let t = 0; t < 5 && placed.some((q) => Math.abs(q.y - y) < 13 && x < q.x + q.w && q.x < x + w); t++) y += 13;   // nudge labels apart
+      placed.push({ x, y, w });
+      svg += `<text class="svgtext mono" x="${x}" y="${y}">${p.bitstring}${showPhase ? ` <tspan fill="${phaseColor(p.phase)}">${fmtAngle(p.phase)}</tspan>` : ""}</text>`;
     }
   }
-  // phase colour wheel (legend)
-  const wx = W - 62, wy = H - 50, r1 = 15, r2 = 26;
+  // phase colour ring (legend): ~40px, labels outside, nothing inside
+  const wx = W - 60, wy = H - 52, r1 = 14, r2 = 20;
   for (let i = 0; i < 36; i++) {
     const a0 = (i / 36) * 2 * Math.PI, a1 = ((i + 1.05) / 36) * 2 * Math.PI, P = (r, a) => `${wx + r * Math.cos(a)} ${wy - r * Math.sin(a)}`;
     svg += `<path d="M${P(r1, a0)} L${P(r2, a0)} A${r2} ${r2} 0 0 0 ${P(r2, a1)} L${P(r1, a1)} A${r1} ${r1} 0 0 1 ${P(r1, a0)}Z" fill="${phaseColor(a0)}"/>`;
   }
-  svg += `<text class="svgtext" x="${wx + 31}" y="${wy + 4}">0</text><text class="svgtext" x="${wx}" y="${wy - 31}" text-anchor="middle">π/2</text>
-          <text class="svgtext" x="${wx - 31}" y="${wy + 4}" text-anchor="end">π</text><text class="svgtext" x="${wx}" y="${wy + 40}" text-anchor="middle">3π/2</text>
-          <text class="svgtext" x="${wx}" y="${wy + 3}" text-anchor="middle" font-size="9">phase</text></svg>`;
+  svg += `<text class="svgtext" x="${wx + 26}" y="${wy + 4}">0</text><text class="svgtext" x="${wx}" y="${wy - 26}" text-anchor="middle">π/2</text>
+          <text class="svgtext" x="${wx - 26}" y="${wy + 4}" text-anchor="end">π</text><text class="svgtext" x="${wx}" y="${wy + 38}" text-anchor="middle">3π/2</text></svg>`;
   host.innerHTML = svg;
   host.querySelectorAll(".dot").forEach((c) => {
     c.addEventListener("mousemove", (e) => showTip(e, c.dataset.tip));
@@ -806,18 +824,20 @@ async function init() {
   try { MAX_QUBITS = (await api("/api/config")).max_qubits; } catch (e) { /* keep default */ }
   $("maxQ").textContent = MAX_QUBITS;
   for (let i = 1; i <= MAX_QUBITS; i++) $("qubitCount").add(new Option(i, i, false, i === 3));
+  $("footerInfo").dataset.tip = `Assumption: supports up to ${MAX_QUBITS} qubits — checking that two circuits give exactly the same results gets about 4× slower with every extra qubit, so larger circuits are too slow to verify on a laptop. Limitation: results are shown on a simulated noisy quantum computer.`;
   try {
     examples = await api("/api/examples");
-    let group = null, html = "";
+    const sel = $("exampleSelect");
+    let group = null, og = null;
     examples.forEach((e, i) => {
-      if (e.group !== group) { group = e.group; html += `<div class="glabel">${e.group}</div>`; }
-      html += `<button class="item" data-i="${i}">${e.name}</button>`;
+      if (e.group !== group) { group = e.group; og = document.createElement("optgroup"); og.label = group; sel.appendChild(og); }
+      og.appendChild(new Option(e.name, i));
     });
-    $("exampleMenu").innerHTML = html;
-    $("exampleMenu").querySelectorAll("button").forEach((b) => b.addEventListener("click", async () => {
-      closeMenus();
-      mainCode.set(examples[+b.dataset.i].qasm);
-      await parseFromCode();
+    const load = async (ex) => { mainCode.set(ex.qasm); await parseFromCode(); };
+    sel.addEventListener("change", async () => { if (sel.value === "") return; const ex = examples[+sel.value]; sel.value = ""; await load(ex); });
+    document.querySelectorAll(".quick-card").forEach((b) => b.addEventListener("click", () => {
+      const ex = examples.find((e) => e.name === b.dataset.example);
+      if (ex) load(ex);
     }));
   } catch (e) { toast("Could not load examples: " + e.message, true); }
   commit();
